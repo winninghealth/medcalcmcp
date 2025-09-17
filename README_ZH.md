@@ -198,9 +198,6 @@ python test/api_test_lung_cancer_staging.py
 - **测试覆盖率**: 100%
 - **支持的医学领域**: 11个专业领域
 
-## 📄 许可证
-
-本项目采用 MIT 许可证。
 
 ## 🤝 贡献
 
