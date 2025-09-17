@@ -211,10 +211,7 @@ python test/api_test_lung_cancer_staging.py
 - **Number of Calculators**: 56
 - **Test Coverage**: 100%
 - **Supported Medical Fields**: 11 specialty areas
-
-## 📄 License
-
-This project is licensed under the MIT License.
+  
 
 ## 🤝 Contributing
 
