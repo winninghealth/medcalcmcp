@@ -412,10 +412,10 @@ class CapriniCalculator(BaseCalculator):
                 score += points
                 explanation_parts.append(f"{name}: +{points} points")
         
-        # 8. BMI评分（匹配原始代码：≥25加2分，虽然标准应该是1分）
+        # 8. BMI评分（匹配原始代码：≥25加1分）
         if bmi >= 25:
-            score += 2
-            explanation_parts.append(f"BMI {bmi} ≥25 kg/m²: +2 points (matches original code)")
+            score += 1
+            explanation_parts.append(f"BMI {bmi} ≥25 kg/m²: + 1 points (matches original code)")
         else:
             explanation_parts.append(f"BMI {bmi} <25 kg/m²: 0 points")
         
