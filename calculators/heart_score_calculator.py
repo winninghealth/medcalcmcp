@@ -174,16 +174,19 @@ class HeartScoreCalculator(BaseCalculator):
         total_score += age_score
         
         # 4. Risk factors (风险因素)
-        # 将所有风险因素（包括atherosclerotic_disease）统一计数
-        risk_factors = [hypertension, hypercholesterolemia, diabetes_mellitus, obesity, smoking, family_with_cvd, atherosclerotic_disease]
-        risk_factors_count = sum(risk_factors)
-        
-        if risk_factors_count >= 3:
+        # atherosclerotic disease 单独计分：若存在则固定 +2，与其它风险因素数量无关
+        # 其它风险因素：HTN, hypercholesterolemia, DM, obesity, smoking, family_with_cvd
+        other_risk_factors = [hypertension, hypercholesterolemia, diabetes_mellitus, obesity, smoking, family_with_cvd]
+        risk_factors_count = sum(other_risk_factors)
+        if atherosclerotic_disease:
             risk_score = 2
-        elif 1 <= risk_factors_count <= 2:
-            risk_score = 1
         else:
-            risk_score = 0
+            if risk_factors_count >= 3:
+                risk_score = 2
+            elif 1 <= risk_factors_count <= 2:
+                risk_score = 1
+            else:
+                risk_score = 0
         total_score += risk_score
         
         # 5. Initial troponin (初始肌钙蛋白)
@@ -219,6 +222,7 @@ class HeartScoreCalculator(BaseCalculator):
                     "initial_troponin": troponin_scores[initial_troponin]
                 },
                 "risk_factors_count": risk_factors_count,
+                "atherosclerotic_disease": atherosclerotic_disease,
                 "formula": "HEART Score = History + EKG + Age + Risk factors + Troponin"
             }
         )
@@ -229,7 +233,7 @@ class HeartScoreCalculator(BaseCalculator):
         explanation += "1. History: Slightly suspicious = 0 points, Moderately suspicious = +1 point, Highly suspicious = +2 points\n"
         explanation += "2. EKG: Normal = 0 points, Non-specific repolarization disturbance = +1 point, Significant ST deviation = +2 points\n"
         explanation += "3. Age: <45 years = 0 points, 45-64 years = +1 point, ≥65 years = +2 points\n"
-        explanation += "4. Risk factors (HTN, hypercholesterolemia, DM, obesity (BMI >30 kg/m²), smoking (current or cessation within 3 months), positive family history of cardiovascular disease before age 65, atherosclerotic disease such as prior MI, PCI/CABG, CVA/TIA, or peripheral arterial disease): No known risk factors = 0 points, 1-2 risk factors = +1 point, ≥3 risk factors or history of atherosclerotic disease = +2 points\n"
+        explanation += "4. Risk factors (HTN, hypercholesterolemia, DM, obesity (BMI >30 kg/m²), smoking (current or cessation within 3 months), positive family history of cardiovascular disease before age 65): No known risk factors = 0 points, 1-2 risk factors = +1 point, ≥3 risk factors = +2 points. History of atherosclerotic disease (prior MI, PCI/CABG, CVA/TIA, or peripheral arterial disease) = +2 points irrespective of the number of other risk factors.\n"
         explanation += "5. Initial troponin level: ≤normal limit = 0 points, 1–3× normal limit = +1 point, >3× normal limit = +2 points\n\n"
         explanation += "The total score is calculated by summing the points for each criterion.\n\n"
         
@@ -289,9 +293,9 @@ class HeartScoreCalculator(BaseCalculator):
             current_score += 2
         
         # 4. Risk factors
-        # 将所有风险因素（包括atherosclerotic_disease）统一计数
-        risk_factors = [hypertension, hypercholesterolemia, diabetes_mellitus, obesity, smoking, family_with_cvd, atherosclerotic_disease]
-        risk_factors_count = sum(risk_factors)
+        # atherosclerotic disease 单独计分：若存在则固定 +2，与其它风险因素数量无关
+        other_risk_factors = [hypertension, hypercholesterolemia, diabetes_mellitus, obesity, smoking, family_with_cvd]
+        risk_factors_count = sum(other_risk_factors)
         
         present_factors = []
         if hypertension: present_factors.append("hypertension")
@@ -305,16 +309,19 @@ class HeartScoreCalculator(BaseCalculator):
         if present_factors:
             explanation += f"The following risk factor(s) are present based on the patient's note: {', '.join(present_factors)}. "
         
-        explanation += f"Based on the HEART Score risk factors criteria, {risk_factors_count} risk factors are present and so "
-        
-        if risk_factors_count >= 3:
-            explanation += f"2 points are added as 3 or more risk factors are present, making the current total {current_score} + 2 = {current_score + 2}.\n"
+        if atherosclerotic_disease:
+            explanation += f"Based on the HEART Score criteria, history of atherosclerotic disease gives +2 points irrespective of the number of other risk factors, making the current total {current_score} + 2 = {current_score + 2}.\n"
             current_score += 2
-        elif 1 <= risk_factors_count <= 2:
-            explanation += f"1 point is added for the risk factors criteria, making the current total, {current_score} + 1 = {current_score + 1}.\n"
-            current_score += 1
         else:
-            explanation += f"0 points are added for the risk factors criteria, keeping the current total at {current_score}.\n"
+            explanation += f"Based on the HEART Score risk factors criteria, {risk_factors_count} risk factors are present and so "
+            if risk_factors_count >= 3:
+                explanation += f"2 points are added as 3 or more risk factors are present, making the current total {current_score} + 2 = {current_score + 2}.\n"
+                current_score += 2
+            elif 1 <= risk_factors_count <= 2:
+                explanation += f"1 point is added for the risk factors criteria, making the current total, {current_score} + 1 = {current_score + 1}.\n"
+                current_score += 1
+            else:
+                explanation += f"0 points are added for the risk factors criteria, keeping the current total at {current_score}.\n"
         
         # 5. Initial troponin
         explanation += f"The value of 'initial troponin' in the patient's note is determined to be '{initial_troponin}'. "
